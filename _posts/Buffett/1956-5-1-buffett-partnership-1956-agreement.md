@@ -37,7 +37,7 @@ letter_type: partnership
 - 威廉·H·汤普森 (William H. Thompson)，内布拉斯加州奥马哈市
 - 爱丽丝·R·巴菲特 (Alice R. Buffett)，内布拉斯加州奥马哈市
 
-以上各方合称为"有限合伙人"。
+以上各方合称为“有限合伙人”。
 
 ### 第五条
 
