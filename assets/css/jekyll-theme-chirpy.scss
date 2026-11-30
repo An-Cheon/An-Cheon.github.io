@@ -52,3 +52,11 @@
   cursor: pointer;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
+
+/* Italic correction: the vendored fonts ship no italic faces, so every <em> is
+   a browser-synthesised slant whose top edge leans into the next glyph
+   (most visible on Chinese, e.g. “你没被” rendering as overlapping). */
+.content em,
+.content i {
+  padding-right: 0.12em;
+}
