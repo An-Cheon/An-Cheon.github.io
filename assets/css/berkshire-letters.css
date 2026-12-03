@@ -1,5 +1,6 @@
 /* Multi-view Berkshire letters page. Colours come from the Chirpy theme. */
 /* the page carries its own title, like a post; the theme's is hidden on phones */
+#topbar-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 h1.dynamic-title { display: none; }
 h1.dynamic-title ~ .content { margin-top: 0; }
 .bk-head { margin-bottom: 1.75rem; }
