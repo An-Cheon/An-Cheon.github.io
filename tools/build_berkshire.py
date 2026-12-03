@@ -2,7 +2,8 @@
 """Build the multi-view Berkshire letters page.
 
 Reads (never writes) the excerpt post in _posts/, joins it with the annotations
-in tools/berkshire_tags.json and writes berkshire-letters.html.
+in tools/berkshire_tags.json and writes OUT: a post, so that it is listed in the
+archives, but with the page layout and its own permalink.
 
     python tools/build_berkshire.py
 
@@ -20,7 +21,7 @@ from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAGS = os.path.join(ROOT, "tools", "berkshire_tags.json")
-OUT = os.path.join(ROOT, "berkshire-letters.html")
+OUT = os.path.join(ROOT, "_posts", "Buffett", "2026-12-03-berkshire-letters.html")
 
 SPECIAL = {  # section title -> (short label, permalink slug)
     "2014 伯克希尔的过去现在与未来": ("2014 五十周年", "buffett-special-2014-past-present-future"),
@@ -311,6 +312,11 @@ TEMPLATE = """---
 layout: page
 title: "Berkshire Hathaway Letters to Shareholders 1965–2024 & 3 Special Letters"
 permalink: /buffett/berkshire/
+categories: [Buffett Letters, Berkshire]
+tags: [buffett, value-investing]
+description: 伯克希尔股东信与三封特别信的摘录，共 @@N@@ 段，可按主题、年份、观点演变、公司与人物切换查看。
+excerpt: 伯克希尔股东信与三封特别信的摘录，共 @@N@@ 段。
+toc: false
 ---
 {% raw %}<link rel="stylesheet" href="/assets/css/berkshire-letters.css">
 <header class="bk-head">
