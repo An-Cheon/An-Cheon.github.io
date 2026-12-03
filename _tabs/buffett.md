@@ -28,7 +28,7 @@ order: 6
 <p class="bl-intro">共收录 {{ letters.size }} 篇：伯克希尔股东信 {{ berkshire.size }} 篇、合伙人信 {{ partnership.size }} 篇、特别信件 {{ special.size }} 篇。均为原文译文；伯克希尔时期和合伙人时期各附一份主题摘录。</p>
 
 <h2 id="berkshire">伯克希尔时期（{{ berkshire.first.letter_year }}–{{ berkshire.last.letter_year }}）</h2>
-<a class="bl-guide" href="{{ '/buffett/berkshire/' | relative_url }}"><strong>导读：伯克希尔股东信摘录</strong><small>1965–2024 年共 1016 段，可按主题、年份、观点演变、公司与人物切换查看，每段可跳到全文原处</small></a>
+<a class="bl-guide" href="{{ '/buffett/berkshire/' | relative_url }}"><strong>导读：伯克希尔股东信摘录</strong><small>1965–2024 年共 1017 段，可按主题、年份、观点演变、公司与人物切换查看，每段可跳到全文原处</small></a>
 {% assign decades = berkshire | group_by_exp: "p", "p.letter_year | divided_by: 10" %}
 {% for d in decades %}
 <h3 id="decade-{{ d.name }}0">{{ d.name }}0 年代</h3>
