@@ -25,15 +25,10 @@ order: 6
   .bl-guide small { display: block; color: var(--text-muted-color); font-size: .8rem; margin-top: .2rem; }
 </style>
 
-<p class="bl-intro">共收录 {{ letters.size }} 篇：合伙人信 {{ partnership.size }} 篇、伯克希尔股东信 {{ berkshire.size }} 篇、特别信件 {{ special.size }} 篇。均为原文译文；合伙人时期另附一篇主题导读。</p>
-
-<h2 id="partnership">合伙人时期（1956–1970）</h2>
-{% if partnership_guide %}<a class="bl-guide" href="{{ partnership_guide.url | relative_url }}"><strong>导读：合伙人信主题摘录</strong><small>按投资类别、安全边际、市场、心理等主题整理，附 1957–1968 年收益率表</small></a>{% endif %}
-<ul class="bl-grid">
-{% for p in partnership %}<li><a href="{{ p.url | relative_url }}">{{ p.title | remove: " 巴菲特致合伙人信" }}<small>{{ p.date | date: "%Y-%m-%d" }}</small></a></li>
-{% endfor %}</ul>
+<p class="bl-intro">共收录 {{ letters.size }} 篇：伯克希尔股东信 {{ berkshire.size }} 篇、合伙人信 {{ partnership.size }} 篇、特别信件 {{ special.size }} 篇。均为原文译文；伯克希尔时期和合伙人时期各附一份主题摘录。</p>
 
 <h2 id="berkshire">伯克希尔时期（{{ berkshire.first.letter_year }}–{{ berkshire.last.letter_year }}）</h2>
+<a class="bl-guide" href="{{ '/buffett/berkshire/' | relative_url }}"><strong>导读：伯克希尔股东信摘录</strong><small>1965–2024 年共 1016 段，可按主题、年份、观点演变、公司与人物切换查看，每段可跳到全文原处</small></a>
 {% assign decades = berkshire | group_by_exp: "p", "p.letter_year | divided_by: 10" %}
 {% for d in decades %}
 <h3 id="decade-{{ d.name }}0">{{ d.name }}0 年代</h3>
@@ -41,6 +36,12 @@ order: 6
 {% for p in d.items %}<li><a href="{{ p.url | relative_url }}">{{ p.letter_year }} 股东信<small>{{ p.date | date: "%Y-%m-%d" }} 发出</small></a></li>
 {% endfor %}</ul>
 {% endfor %}
+
+<h2 id="partnership">合伙人时期（1956–1970）</h2>
+{% if partnership_guide %}<a class="bl-guide" href="{{ partnership_guide.url | relative_url }}"><strong>导读：合伙人信主题摘录</strong><small>按投资类别、安全边际、市场、心理等主题整理，附 1957–1968 年收益率表</small></a>{% endif %}
+<ul class="bl-grid">
+{% for p in partnership %}<li><a href="{{ p.url | relative_url }}">{{ p.title | remove: " 巴菲特致合伙人信" }}<small>{{ p.date | date: "%Y-%m-%d" }}</small></a></li>
+{% endfor %}</ul>
 
 <h2 id="special">特别信件</h2>
 <ul class="bl-grid bl-wide">
