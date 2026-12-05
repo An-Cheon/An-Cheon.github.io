@@ -1,6 +1,6 @@
 ---
 layout: post
-title:  Berkshire Hathaway Letters to Shareholders 1965–2024
+title:  Berkshire Hathaway Letters to Shareholders 1965–2024 Summary
 categories: [Books, Finance]
 tags: [finance, value-investing]
 ---
