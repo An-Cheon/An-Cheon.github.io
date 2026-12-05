@@ -178,7 +178,7 @@ tags: [quotes, philosophy]
 
 [^5]: 《Heaven and Hell: The Psychology of the Emotions》
 
-[^6]: 2000 巴菲特致股东信
+[^6]: 《2000 巴菲特致股东信》
 
 [^7]: 《The Book of Life》
 
@@ -270,7 +270,7 @@ tags: [quotes, philosophy]
 
 [^51]: 《Midlife: A Philosophical Guide》
 
-[^52]: 2022 巴菲特致股东信
+[^52]: 《2022 巴菲特致股东信》
 
 [^53]: 《活在此时此刻》
 
