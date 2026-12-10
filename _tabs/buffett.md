@@ -29,6 +29,7 @@ order: 6
 
 <h2 id="berkshire">伯克希尔时期（{{ berkshire.first.letter_year }}–{{ berkshire.last.letter_year }}）</h2>
 <a class="bl-guide" href="{{ '/buffett/berkshire/' | relative_url }}"><strong>导读：伯克希尔股东信摘录</strong><small>1965–2024 年共 1017 段，可按主题、年份、观点演变、公司与人物切换查看，每段可跳到全文原处</small></a>
+<a class="bl-guide" href="{{ '/buffett/holdings/' | relative_url }}"><strong>图表：伯克希尔历年股票持仓 1977–2024</strong><small>按公司堆叠成股票组合总市值，可拖动放大任意年份，附每年加仓、减仓与逐年持仓明细</small></a>
 {% assign decades = berkshire | group_by_exp: "p", "p.letter_year | divided_by: 10" %}
 {% for d in decades %}
 <h3 id="decade-{{ d.name }}0">{{ d.name }}0 年代</h3>
