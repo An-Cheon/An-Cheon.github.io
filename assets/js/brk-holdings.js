@@ -10,31 +10,80 @@
   var Y = D.years, NY = Y.length, CO = D.companies, NC = CO.length;
   var Y0 = Y[0], Y1 = Y[NY - 1];
 
-  // Highlight the companies that were ever 8%+ of the portfolio, each with a fixed colour
-  // (Tableau 10/20, even lightness and chroma); everything else is one quiet grey layer.
-  // Stacked bottom-up in order of first purchase, like strata.
+  // Main companies (ever 8%+ of the portfolio) keep one fixed colour and one fixed place at the
+  // bottom of the stack. Each range shows its TOP_N largest holdings; smaller names that make the
+  // cut take a spare colour and sit above the main ones. Everything else is one grey layer on top.
   var KEY = [['GEICO', '#499894'], ['华盛顿邮报', '#b6992d'], ['通用食品', '#ffbe7d'], ['雷诺兹', '#8cd17d'],
     ['大都会/ABC', '#d4a6c8'], ['可口可乐', '#e15759'], ['吉列', '#9c755f'], ['美国运通', '#76b7b2'],
     ['富国银行', '#edc948'], ['宝洁', '#ff9da7'], ['IBM', '#a0cbe8'], ['苹果', '#59a14f'],
     ['美国银行', '#4e79a7'], ['雪佛龙', '#f28e2b'], ['日本五大商社', '#b07aa1']];
-  var OTHER = '其他持股';
-  var kIdx = KEY.map(function (k) { for (var j = 0; j < NC; j++) if (CO[j].n === k[0]) return j; return -1; });
-  var color = {};
-  CO.forEach(function (c) { color[c.n] = 'var(--bh-rest)'; });
-  KEY.forEach(function (k) { color[k[0]] = k[1]; });
-  var SN = KEY.map(function (k) { return k[0]; }).concat([OTHER]);
-  var SC = KEY.map(function (k) { return k[1]; }).concat(['var(--bh-rest)']);
-  var NSR = SN.length;
-  var SV = Y.map(function (_, i) {
-    var v = kIdx.map(function (k) { return k < 0 ? 0 : D.mv[i][k]; });
-    var s = v.reduce(function (a, b) { return a + b; }, 0);
-    v.push(Math.max(0, D.total[i] - s));
-    return v;
+  var SPARE = ['#6a63b0', '#c9c3e6', '#b8457f', '#f3c6da', '#2b7a5b', '#c3e3b5', '#84463a', '#e8cdb0',
+    '#8c9a35', '#e2e69a', '#2fa3bf', '#c4e6ea', '#3d4f78', '#d9805a', '#a08fd0'];
+  var TOP_N = 12, OTHER = '其他持股', GREY = 'var(--bh-rest)';
+  var fixed = {}, order = {}, spareOf = {};
+  KEY.forEach(function (k, j) { fixed[k[0]] = k[1]; order[k[0]] = j; });
+  CO.forEach(function (c, k) {
+    if (c.n in order) return;
+    var f = 0; while (f < NY && !(D.mv[f][k] > 0)) f++;
+    order[c.n] = 100 + f + k / 1000;
   });
-  var cum = SV.map(function (v) { var a = [], s = 0; v.forEach(function (x) { s += x; a.push(s); }); return a; });
+  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+  function dist(p, q) { // redmean colour distance
+    var a = rgb(p), b = rgb(q), r = (a[0] + b[0]) / 2, x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return Math.sqrt((2 + r / 256) * x * x + 4 * y * y + (2 + (255 - r) / 256) * z * z);
+  }
+  // build the stack for a list of company indexes
+  function stack(list) {
+    var m = { n: [], c: [], v: null, cum: null };
+    list = list.slice().sort(function (p, q) { return order[CO[p].n] - order[CO[q].n]; });
+    list.forEach(function (k) { m.n.push(CO[k].n); m.c.push(fixed[CO[k].n] || spareOf[CO[k].n]); });
+    m.n.push(OTHER); m.c.push(GREY);
+    m.v = Y.map(function (_, i) {
+      var v = list.map(function (k) { return D.mv[i][k]; });
+      var t = v.reduce(function (a, b) { return a + b; }, 0);
+      v.push(Math.max(0, D.total[i] - t));
+      return v;
+    });
+    m.cum = m.v.map(function (v) { var t = 0; return v.map(function (x) { return (t += x); }); });
+    return m;
+  }
+  var keyList = [];
+  CO.forEach(function (c, k) { if (fixed[c.n]) keyList.push(k); });
+  var BASE = stack(keyList);
+  var SN, SC, SV, cum, NSR, color;
+  function pick(a, b) {
+    var ia = a - Y0, ib = b - Y0;
+    var w = CO.map(function (_, k) { var t = 0; for (var i = ia; i <= ib; i++) t += D.mv[i][k] / D.total[i]; return t; });
+    var cover = function (l) { return l.reduce(function (t, k) { return t + w[k]; }, 0); };
+    var list = CO.map(function (_, k) { return k; }).filter(function (k) { return w[k] > 0; })
+      .sort(function (p, q) { return w[q] - w[p]; }).slice(0, TOP_N);
+    if (cover(keyList) >= cover(list)) list = keyList; // long ranges: the fixed set already explains more
+    // names still on screen keep their colour; newcomers take the free one furthest from the rest
+    var on = {}, used = [];
+    list.forEach(function (k) { on[CO[k].n] = 1; });
+    Object.keys(spareOf).forEach(function (n) { if (!on[n]) delete spareOf[n]; });
+    list.forEach(function (k) { var c = fixed[CO[k].n] || spareOf[CO[k].n]; if (c) used.push(c); });
+    list.slice().sort(function (p, q) { return order[CO[p].n] - order[CO[q].n]; }).forEach(function (k) {
+      var n = CO[k].n;
+      if (fixed[n] || spareOf[n]) return;
+      var best = null, bd = -1;
+      SPARE.forEach(function (c) {
+        if (used.indexOf(c) >= 0) return;
+        var d = Math.min.apply(null, used.map(function (u) { return dist(c, u); }).concat([999]));
+        if (d > bd) { bd = d; best = c; }
+      });
+      spareOf[n] = best; used.push(best);
+    });
+    var m = stack(list);
+    SN = m.n; SC = m.c; SV = m.v; cum = m.cum; NSR = SN.length;
+    color = {};
+    CO.forEach(function (c) { color[c.n] = on[c.n] ? (fixed[c.n] || spareOf[c.n]) : GREY; });
+    if (state.focus && SN.indexOf(state.focus) < 0) state.focus = null;
+  }
   var idx = function (y) { return y - Y0; };
 
   var state = { a: 1977, b: 2024, hov: null, focus: null };
+  pick(state.a, state.b);
 
   function el(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
@@ -86,7 +135,7 @@
   var ov = el('svg', { class: 'bh-ov', role: 'img', 'aria-label': '1977–2024 年股票持仓总市值全景' }, app);
   var note = h('p', 'bh-note', app);
   note.textContent = '每一层是一家公司的年末市值，各层相加等于当年股票持仓总市值（黑线），纵轴随所选年份自动缩放。' +
-    '曾占组合 8% 以上的 15 家公司各用一种颜色，其余公司与表中“其他持股”合并为灰色一层（逐年明细里可查）。上方读数里的 ▲▼ 是当年加仓、减仓，判断方法见文末数据说明。' +
+    '所选时段里平均占比最大的 12 家各用一种颜色（看全部年份时为曾占组合 8% 以上的 15 家），换时段后自动重选；其余公司与信中只给合计的“其他”并为灰色一层，逐年明细里可查。可口可乐、苹果等主要公司颜色固定，小持仓的颜色会随时段变化。上方读数里的 ▲▼ 是当年加仓、减仓，判断方法见文末数据说明。' +
     '1987–1994 年的股东信只列大额持仓、没有合计，灰底标出。2022 年起股东信不再列表，改用 SEC 13F（不含按权益法核算的卡夫亨氏）；' +
     '日本五大商社不在 13F 内，2023–2024 年取自股东信，2022 年无数据；比亚迪在香港上市，2022 年起未计入。';
 
@@ -111,7 +160,8 @@
   var M = { l: 54, r: 14, t: 34, b: 26 };
   var geo = null;
   function drawMain() {
-    var W = main.clientWidth || app.clientWidth, H = W < 560 ? 360 : 440;
+    var W = main.clientWidth || app.clientWidth, H = W < 560 ? 360 : 440, side = W >= 560;
+    M.r = side ? 132 : 14; // room for the name column
     main.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     main.setAttribute('height', H);
     main.innerHTML = '';
@@ -165,19 +215,52 @@
     for (i = ia; i <= ib; i++) tp.push(x(Y[i]).toFixed(1) + ',' + yy(D.total[i]).toFixed(1));
     el('polyline', { points: tp.join(' '), fill: 'none', stroke: head, 'stroke-width': 1.5, 'stroke-linejoin': 'round', opacity: 0.85 }, main);
 
-    // direct labels in layers that are tall enough
+    // names: one column on the right, level with each layer in the last year of the range;
+    // holdings already sold by then (and every name on narrow screens) are labelled inside the layer
     var lg = el('g', { class: 'bh-labels' }, main), placed = [];
-    for (k = 0; k < NSR; k++) {
-      if (state.focus && SN[k] !== state.focus) continue;
-      var best = -1, bh = 0;
-      for (i = ia; i <= ib; i++) {
-        var hh = yy(k ? cum[i][k - 1] : 0) - yy(cum[i][k]);
-        if (hh > bh) { bh = hh; best = i; }
+    var atEnd = function (k) { return side && SV[ib][k] > ymax * 1e-4; };
+    if (side) {
+      var GAP = 16, blocks = [];
+      for (k = NSR - 1; k >= 0; k--) { // top to bottom; crowded neighbours merge into evenly spaced blocks
+        if (!atEnd(k)) continue;
+        var mid = (yy(cum[ib][k]) + yy(k ? cum[ib][k - 1] : 0)) / 2;
+        blocks.push({ ks: [k], ys: [mid], y: mid });
+        while (blocks.length > 1) {
+          var B = blocks[blocks.length - 1], A = blocks[blocks.length - 2];
+          if (B.y - (B.ks.length - 1) * GAP / 2 - (A.y + (A.ks.length - 1) * GAP / 2) >= GAP) break;
+          A.ks = A.ks.concat(B.ks); A.ys = A.ys.concat(B.ys); blocks.pop();
+          A.y = A.ys.reduce(function (p, q) { return p + q; }, 0) / A.ys.length;
+          var half = (A.ks.length - 1) * GAP / 2;
+          A.y = Math.max(M.t + half, Math.min(H - M.b - 6 - half, A.y));
+        }
       }
-      if (bh < 18 || best < 0) continue;
-      var name = SN[k], tw = name.length * 12 + 6;
-      var cx = Math.min(Math.max(x(Y[best]), M.l + tw / 2 + 4), W - M.r - tw / 2 - 4);
-      var cy = (yy(k ? cum[best][k - 1] : 0) + yy(cum[best][k])) / 2;
+      var rx = W - M.r;
+      blocks.forEach(function (B) {
+        B.ks.forEach(function (k, j) {
+          var ly = B.y + (j - (B.ks.length - 1) / 2) * GAP, n = SN[k];
+          var t = el('g', { class: 'bh-side', opacity: state.focus && state.focus !== n ? 0.3 : 1 }, lg);
+          el('path', { d: 'M' + (rx + 3) + ',' + B.ys[j].toFixed(1) + 'L' + (rx + 15) + ',' + ly.toFixed(1) + 'H' + (rx + 20), stroke: SC[k], fill: 'none', 'stroke-width': 1.5 }, t);
+          el('text', { x: rx + 24, y: ly + 4 }, t).textContent = n;
+          t.addEventListener('click', function () { state.focus = state.focus === n ? null : n; drawLegend(); drawMain(); });
+        });
+      });
+    }
+    for (k = 0; k < NSR; k++) {
+      if (atEnd(k)) continue;
+      if (state.focus && SN[k] !== state.focus) continue;
+      // find the spot where the layer is tallest across the whole width of the name
+      var name = SN[k], tw = name.replace(/[ -~]/g, '').length * 12 + name.replace(/[^ -~]/g, '').length * 7 + 4;
+      var bh = 0, cx = 0, cy = 0;
+      for (var lx = M.l + tw / 2 + 4; lx <= W - M.r - tw / 2 - 4; lx += 6) {
+        var hi = -1e9, lo = 1e9;
+        for (var q = -2; q <= 2; q++) {
+          var f = (lx + q * tw / 4 - M.l) / (W - M.l - M.r) * (b - a), j = Math.min(ib - 1, ia + Math.floor(f)), u = f - (j - ia);
+          hi = Math.max(hi, yy(cum[j][k] * (1 - u) + cum[j + 1][k] * u));
+          lo = Math.min(lo, k ? yy(cum[j][k - 1] * (1 - u) + cum[j + 1][k - 1] * u) : yy(0));
+        }
+        if (lo - hi > bh) { bh = lo - hi; cx = lx; cy = (lo + hi) / 2; }
+      }
+      if (bh < 13) continue;
       var box = [cx - tw / 2, cy - 8, cx + tw / 2, cy + 8];
       if (placed.some(function (p) { return box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]; })) continue;
       placed.push(box);
@@ -231,17 +314,17 @@
     rows.sort(function (p, q) { return D.mv[i][q] - D.mv[i][p]; });
     var html = '<div class="bh-ro-h"><b>' + yv + '</b><span>合计 <b>' + fmt(T) + '</b>' + (D.partial[i] ? '（仅大额持仓）' : '') +
       '</span><span class="bh-src">' + (D.src[i] === '13F' ? '来源：13F' : '来源：<a href="' + D.url[i] + '">' + yv + ' 股东信</a>') + '</span></div><div class="bh-ro-l">';
-    rows.slice(0, 8).forEach(function (k) {
+    var top = app.clientWidth < 560 ? 8 : 12;
+    rows.slice(0, top).forEach(function (k) {
       var ac = act(CO[k].n, yv), tag = '';
       if (ac) tag = ac[0] === 'add' ? ' <em>▲' + pct(ac) + '</em>' : ac[0] === 'cut' ? ' <em>▼' + pct(ac) + '</em>' : ac[0] === 'new' ? ' <em>新进</em>' : '';
       html += '<span><i style="background:' + color[CO[k].n] + '"></i>' + CO[k].n + ' ' + fmt(D.mv[i][k]) + ' · ' + Math.round(D.mv[i][k] / T * 100) + '%' + tag + '</span>';
     });
-    if (rows.length > 8) html += '<span class="bh-more">等 ' + rows.length + ' 家</span>';
     html += '</div>';
     var others = [];
-    rows.slice(8).forEach(function (k) { var ac = act(CO[k].n, yv); if (ac && ac[0] !== 'exit') others.push(CO[k].n + (ac[0] === 'add' ? ' ▲' : ac[0] === 'cut' ? ' ▼' : ' 新进')); });
+    rows.slice(top).forEach(function (k) { var ac = act(CO[k].n, yv); others.push(CO[k].n + (!ac ? '' : ac[0] === 'add' ? ' ▲' : ac[0] === 'cut' ? ' ▼' : ac[0] === 'new' ? ' 新进' : '')); });
     var gone = CO.filter(function (c) { var ac = act(c.n, yv); return ac && ac[0] === 'exit'; }).map(function (c) { return c.n; });
-    if (others.length || gone.length) html += '<div class="bh-ro-x">' + (others.length ? '其他变动：' + others.join('、') + '　' : '') + (gone.length ? '退出持仓表：' + gone.join('、') : '') + '</div>';
+    if (others.length || gone.length) html += '<div class="bh-ro-x">' + (others.length ? '另有 ' + others.length + ' 家：' + others.join('、') + '　' : '') + (gone.length ? '退出持仓表：' + gone.join('、') : '') + '</div>';
     ro.innerHTML = html;
   }
 
@@ -258,14 +341,14 @@
     og = { x: x, W: W, H: H };
     var bg = css('--main-bg') || '#fff';
     var acc = Y.map(function () { return 0; });
-    SN.forEach(function (n, k) {
+    BASE.n.forEach(function (n, k) {
       var top = [], bot = [];
       Y.forEach(function (yv, i) {
         bot.unshift(x(yv).toFixed(1) + ',' + yy(acc[i]).toFixed(1));
-        acc[i] += SV[i][k];
+        acc[i] += BASE.v[i][k];
         top.push(x(yv).toFixed(1) + ',' + yy(acc[i]).toFixed(1));
       });
-      el('polygon', { points: top.concat(bot).join(' '), fill: SC[k], stroke: bg, 'stroke-width': 0.5 }, ov);
+      el('polygon', { points: top.concat(bot).join(' '), fill: BASE.c[k], stroke: bg, 'stroke-width': 0.5 }, ov);
     });
     for (var yr = 1980; yr <= Y1; yr += 10) el('text', { x: x(yr), y: H - 5, class: 'bh-tick', 'text-anchor': 'middle' }, ov).textContent = yr;
     el('text', { x: OM.l - 6, y: yy(mx) + 9, class: 'bh-tick', 'text-anchor': 'end' }, ov).textContent = fmt(mx);
@@ -308,12 +391,13 @@
     else { var c = Math.round(yv); a = Math.min(c, drag.o); b = Math.max(c, drag.o); if (b - a < 2) return; }
     setRange(a, b, true);
   });
-  ['pointerup', 'pointercancel'].forEach(function (t) { ov.addEventListener(t, function () { drag = null; }); });
+  ['pointerup', 'pointercancel'].forEach(function (t) { ov.addEventListener(t, function () { if (!drag) return; drag = null; pick(state.a, state.b); drawLegend(); drawMain(); readout(state.b); }); });
 
   function setRange(a, b, fromBrush) {
     a = Math.max(Y0, Math.min(a, Y1 - 2)); b = Math.min(Y1, Math.max(b, a + 2));
     if (a === state.a && b === state.b && fromBrush) return;
     state.a = a; state.b = b;
+    if (!fromBrush) pick(a, b); // while dragging keep the same companies; re-pick on release
     placeBrush();
     drawLegend();
     drawMain();
@@ -356,13 +440,13 @@
   function sizeReadout() {
     ro.style.minHeight = '';
     var mx = 0;
-    Y.forEach(function (yv) { readout(yv); mx = Math.max(mx, ro.offsetHeight); });
-    ro.style.minHeight = mx + 'px';
+    Y.forEach(function (yv) { readout(yv); mx = Math.max(mx, ro.getBoundingClientRect().height); });
+    ro.style.minHeight = Math.ceil(mx) + 'px';
     readout(state.hov || state.b);
   }
   function all() { drawLegend(); drawOverview(); drawMain(); sizeReadout(); }
   all();
   var rt = null;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { drawOverview(); drawMain(); sizeReadout(); }, 120); });
-  new MutationObserver(function () { setTimeout(all, 30); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+  new MutationObserver(function () { setTimeout(all, 30); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme', 'data-mode'] });
 })();

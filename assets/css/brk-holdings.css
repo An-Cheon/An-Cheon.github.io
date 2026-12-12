@@ -6,8 +6,8 @@ h1.dynamic-title ~ .content { margin-top: 0; }
 .bh-head { margin-bottom: 1.25rem; }
 .bh-head h1 span { white-space: nowrap; }
 #bh-app { --bh-rest: #dcdad5; --bh-out: rgba(0, 0, 0, .07); margin: 1rem 0 2rem; font-variant-numeric: tabular-nums; }
-html[data-mode="dark"] #bh-app { --bh-rest: #3a3a40; --bh-out: rgba(0, 0, 0, .35); }
-@media (prefers-color-scheme: dark) { html:not([data-mode="light"]) #bh-app { --bh-rest: #3a3a40; --bh-out: rgba(0, 0, 0, .35); } }
+html[data-bs-theme="dark"] #bh-app { --bh-rest: #3a3a40; --bh-out: rgba(0, 0, 0, .35); }
+@media (prefers-color-scheme: dark) { html:not([data-bs-theme]) #bh-app { --bh-rest: #3a3a40; --bh-out: rgba(0, 0, 0, .35); } }
 #bh-app button { font: inherit; color: inherit; cursor: pointer; }
 #bh-app button:focus-visible { outline: 2px solid var(--link-color); outline-offset: 1px; }
 
@@ -49,6 +49,8 @@ html[data-mode="dark"] #bh-app { --bh-rest: #3a3a40; --bh-out: rgba(0, 0, 0, .35
 .bh-div { stroke: var(--text-muted-color); stroke-dasharray: 3 3; }
 .bh-cross { stroke: var(--heading-color); stroke-width: 1; opacity: .6; pointer-events: none; }
 .bh-lab { font-size: 12px; font-weight: 600; pointer-events: none; }
+.bh-side { cursor: pointer; }
+.bh-side text { font-size: 12px; fill: var(--text-color); }
 .bh-lab-o { fill: var(--text-muted-color); font-weight: 400; }
 .bh-evl { stroke: var(--text-muted-color); stroke-dasharray: 1 3; pointer-events: none; }
 .bh-ev { cursor: pointer; }
