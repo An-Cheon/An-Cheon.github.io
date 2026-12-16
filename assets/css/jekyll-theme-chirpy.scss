@@ -60,3 +60,26 @@
 .content i {
   padding-right: 0.12em;
 }
+
+/* Explicit text-selection colours. Without an author ::selection rule, Chrome
+   paints an unfocused window's selection in a pale system grey; in dark mode
+   that grey matches the body text colour and the selected words vanish.
+   An author rule is used whether or not the window has focus. */
+:root {
+  --sel-bg: #b3d4fc;
+  --sel-color: #1b1b1e;
+}
+:root[data-bs-theme='dark'] {
+  --sel-bg: #2f5a96;
+  --sel-color: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme]) {
+    --sel-bg: #2f5a96;
+    --sel-color: #ffffff;
+  }
+}
+::selection {
+  background-color: var(--sel-bg);
+  color: var(--sel-color);
+}
